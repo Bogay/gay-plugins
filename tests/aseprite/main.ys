@@ -27,8 +27,6 @@ defn config()::
   about: 'A sprite drawn in Aseprite and imported as an atlas and clips: left/right run, hold shift to moonwalk, space attacks. The panel and button are 9-patch slices.'
   width:: W
   height:: H
-  scale: integer
-  zoom: 5
   tick-rate: 60
   background: '#14182a'
 

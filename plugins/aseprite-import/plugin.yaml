@@ -2,7 +2,6 @@
 name: aseprite-import
 id: gay-engine-website.bogay.workers.dev/aseprite-import
 version: "1.0.0"
-engine: "0.7"
 kind: ys
 prefix: [ase, aseprite, ed-aseprite-import]   # its own names, and its editor hooks (ed-<tool>-...)
 # The exports it reads are plain .json, so it goes by the drawings beside them and its own record.

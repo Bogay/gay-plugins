@@ -2,7 +2,6 @@
 name: ldtk-import
 id: gay-engine-website.bogay.workers.dev/ldtk-import
 version: "1.0.0"
-engine: "0.7"
 kind: ys
 prefix: [ldtk, ed-ldtk-import]   # its own names, and its editor hooks (ed-<tool>-...)
 opens: [.ldtk]

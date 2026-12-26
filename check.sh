@@ -22,8 +22,8 @@ if [ -n "$found" ]; then echo "$found"; exit 1; fi
 for p in plugins/*/; do "$gay" test "$work/editor" "$(basename "$p")"; done
 "$gay" script tests/import.ys "$gay" "$work/editor"
 
-# The registry's list is the one its index entries give.
-if [ -d index ]; then
+# The registry's list is the one its index entries give. (0.7.0 has no `pkg index` yet.)
+if [ -d index ] && { "$gay" pkg 2>&1 || true; } | grep -q 'gay pkg index'; then
   cp -r index "$work/index"
   "$gay" pkg index "$work"
   cmp index.json "$work/index.json"
