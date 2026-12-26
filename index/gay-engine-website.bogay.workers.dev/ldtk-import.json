@@ -1,0 +1,15 @@
+{
+  "description": "Imports LDtk projects as scenes, tilesets and entities.",
+  "name": "gay-engine-website.bogay.workers.dev/ldtk-import",
+  "versions": [
+    {
+      "file": "files/gay-engine-website.bogay.workers.dev/ldtk-import/1.0.0.gay",
+      "hash": "sha256-ljLRsEtaBC7GQ9BESrwtBhInieQJcpWrLHX5R7LyTW4=",
+      "opens": [
+        ".ldtk"
+      ],
+      "requires": [],
+      "version": "1.0.0"
+    }
+  ]
+}

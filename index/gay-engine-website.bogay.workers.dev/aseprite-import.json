@@ -1,0 +1,17 @@
+{
+  "description": "Imports Aseprite sprite-sheet exports (JSON) as an atlas, anim clips and nine-slice regions.",
+  "name": "gay-engine-website.bogay.workers.dev/aseprite-import",
+  "versions": [
+    {
+      "file": "files/gay-engine-website.bogay.workers.dev/aseprite-import/1.0.0.gay",
+      "hash": "sha256-iVMTD89nVKBuENNlKTTxuauo9QdFN/Z90mDoLOC1RqI=",
+      "opens": [
+        ".aseprite",
+        ".ase",
+        ".aseprite-import.yaml"
+      ],
+      "requires": [],
+      "version": "1.0.0"
+    }
+  ]
+}
