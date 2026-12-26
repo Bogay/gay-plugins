@@ -1,0 +1,14 @@
+# The plugin's manifest (https://gay-engine-website.bogay.workers.dev/docs/plugins/).
+name: aseprite-import
+id: gay-engine-website.bogay.workers.dev/aseprite-import
+version: "1.0.0"
+engine: "0.7"
+kind: ys
+prefix: [ase, aseprite, ed-aseprite-import]   # its own names, and its editor hooks (ed-<tool>-...)
+# The exports it reads are plain .json, so it goes by the drawings beside them and its own record.
+opens: [.aseprite, .ase, .aseprite-import.yaml]
+description: Imports Aseprite sprite-sheet exports (JSON) as an atlas, anim clips and nine-slice regions.
+license: MIT
+license_file: LICENSE
+repository: https://github.com/Bogay/gay-plugins
+editor: {icon: image, tip: "Aseprite import - sprite sheets as atlases and clips"}   # its toolbar button

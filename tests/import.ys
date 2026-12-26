@@ -1,0 +1,123 @@
+#!/usr/bin/env -S gay script
+!ys-0
+
+# import.ys GAY EDITOR: both importers end to end, as an agent uses them
+# (`gay edit <game> --editor EDITOR --cmd ..`). EDITOR is the engine's editor with the
+# plugins of this repo in its plugins/ (check.sh makes it).
+#
+# - ldtk-import on LDtk's own sample projects (tests/ldtk/): each one imports, a second
+#   import changes nothing, and a game spawns and draws every scene it made.
+# - aseprite-import on tests/aseprite/: it writes exactly the files that are there, tells a
+#   hand edit, and the game runs on them.
+# - Both refuse a missing picture and write nothing.
+
+SPAWN-ALL =: |
+  !ys-0
+  defn init(env):
+    s0 =: hash-map("scenes" get(env "scenes") "prefabs" get(env "prefabs") "tilesets" get(env "tilesets"))
+    =>: reduce(fn([s n] first(engine-split(scene-spawn(s scene-file(s n))))) s0 sort(keys(get(env "scenes"))))
+  defn update(s in): s
+  defn view(s): scene-draw(s)
+
+LEVELS =:: [scenes/World_Level_0.yaml, scenes/World_Level_1.yaml, scenes/World_Level_2.yaml]
+WORLDS =:: [scenes/Caves-World_Level_2.yaml, scenes/Overworld-World_Level_0.yaml, scenes/Overworld-World_Level_1.yaml, tilesets/ldtk-worlds.yaml]
+CLIPS =:: [animations/hero-attack.yaml, animations/hero-idle.yaml, animations/hero-moonwalk.yaml, animations/hero-run.yaml, assets/hero.atlas.json]
+FASTER =: 'fps: 12'
+NO-TILES =: 'not imported - tileset TopDown_by_deepnight uses assets/TopDown_by_deepnight.png, which is missing'
+NO-SHEET =: "not imported - the sheet image assets/hero.png is missing; export the sheet into the game's assets/ folder"
+
+defn main(gay editor):
+  asks:
+    top =: ask(temp-dir())
+    ask: at-exit(remove-tree(top))
+    o =: hash-map('gay' gay 'editor' editor 'top' top)
+    a =: ldtk-one(o 'topdown' conj(LEVELS 'tilesets/ldtk-topdown.yaml'))
+    b =: ldtk-one(o 'api' vector('scenes/Everything.yaml' 'tilesets/ldtk-api.yaml'))
+    c =: ldtk-one(o 'separate' conj(LEVELS 'tilesets/ldtk-separate.yaml'))
+    d =: ldtk-one(o 'worlds' WORLDS)
+    ask: same('entities of topdown' count(a.entities) 21)
+    ask: same('a list of references' get-in(a.entities ['Button-8da3da' 'props' 'targets']) ['SecretWall-778bba'])
+    ask: same('a reference' get-in(b.entities ['EntityRefTest-d08b12' 'props' 'target']) 'EntityRefTest-d0e233')
+    ask: same('a point' get-in(b.entities ['EntityFieldsTest-a3030e' 'props' 'Point']) [72 280])
+    e =: ldtk-refuses(o)
+    f =: aseprite-demo(o)
+    g =: aseprite-refuses(o)
+    say: 'all imports are as they should be'
+
+defn same(what got want):
+  if (got == want): say(str('ok   ' what)) exit(1 str(what ' is ' pr-str(got) ', not ' pr-str(want)))
+
+# Editor commands on a game: one reply per command.
+defn commands(o dir cmds):
+  asks:
+    r =: ask(run([o.gay 'edit' dir '--editor' o.editor '--cmd' json/dump(cmds)] {'capture' true 'check' false}))
+    lines =: remove(clojure::string/blank? clojure::string/split-lines(r.out))
+    when empty?(lines):
+      exit: 1 str('gay edit said nothing, ' r.err)
+    =>: mapv(json/load lines)
+
+defn copy-game(o name):
+  dir =: str(o.top '/' name)
+  asks:
+    ask: remove-tree(dir)
+    ask: run(vector('cp' '-r' str('tests/' first(clojure::string/split(name /-/))) dir))
+    =>: dir
+
+defn ldtk-game(o name):
+  asks:
+    dir =: copy-game(o str('ldtk-' name))
+    ask: make-dir(str(dir '/ldtk'))
+    ask: sh(str('mv ' dir '/*.ldtk ' dir '/separate ' dir '/ldtk/'))
+    ask: write-file(str(dir '/main.ys') SPAWN-ALL)
+    =>: dir
+
+defn ldtk-one(o name want):
+  file =: str('ldtk/' name '.ldtk')
+  asks:
+    dir =: ldtk-game(o name)
+    r =: commands(o dir [{'cmd' 'ldtk-import' 'file' file} {'cmd' 'ldtk-import' 'file' file 'dry-run' true}])
+    ask: same(str(name ' is imported') get(first(r) 'written' get(first(r) 'error')) want)
+    ask: same(str(name ' again changes nothing') mapv(\(get(second(r) _)) ['unchanged' 'new' 'changed']) vector(want [] []))
+    ask: run([o.gay 'shot' dir '--out' str(dir '/shot.png') '--ticks' '1' '--state' str(dir '/state.json')] {'capture' true})
+    state =: ask(read-file(str(dir '/state.json')))
+    =>: json/load(state)
+
+defn ldtk-refuses(o):
+  asks:
+    dir =: ldtk-game(o 'refused')
+    ask: remove-file(str(dir '/assets/TopDown_by_deepnight.png'))
+    r =: commands(o dir [{'cmd' 'ldtk-info' 'file' 'ldtk/topdown.ldtk'} {'cmd' 'ldtk-init' 'file' 'ldtk/topdown.ldtk'}])
+    ask: same('ldtk-info' vector(r.0.layout r.0.unmapped.intgrid) vector('GridVania' {'Collisions' ['walls']}))
+    ask: same('ldtk-init' r.1.written ['ldtk/import.yaml'])
+    no =: commands(o dir [{'cmd' 'ldtk-import' 'file' 'ldtk/topdown.ldtk'}])
+    ask: same('a missing tileset' no.0.error NO-TILES)
+    made =: ask(file-exists?(str(dir '/scenes')))
+    ask: same('nothing written' made false)
+    =>: dir
+
+defn aseprite-demo(o):
+  imports =: mapv(\(hash-map('cmd' 'aseprite-import' 'file' _)) ['aseprite/hero.json' 'aseprite/ui.json'])
+  asks:
+    dir =: copy-game(o 'aseprite')
+    ask: sh(str('rm -r ' dir '/animations ' dir '/assets/*.json ' dir '/.aseprite-import.yaml'))
+    r =: commands(o dir imports)
+    ask: same('the exports are imported' mapv(\(get(_ 'written' get(_ 'error'))) r) vector(CLIPS ['assets/ui.atlas.json']))
+    diff =: ask(run(['diff' '-r' 'tests/aseprite' dir] {'capture' true 'check' false}))
+    ask: same('the files are the ones in tests/aseprite' diff.out '')
+    run-clip =: str(dir '/animations/hero-run.yaml')
+    text =: ask(read-file(run-clip))
+    ask: write-file(run-clip clojure::string/replace(text /fps:\s10/ FASTER))
+    again =: commands(o dir take(1 imports))
+    ask: same('a hand edit is told and replaced' mapv(\(get(again.0 _)) ['hand-edited' 'written']) [['animations/hero-run.yaml'] ['animations/hero-run.yaml']])
+    ask: run([o.gay 'shot' dir '--out' str(dir '/shot.png') '--ticks' '20'] {'capture' true})
+    =>: dir
+
+defn aseprite-refuses(o):
+  asks:
+    dir =: copy-game(o 'aseprite')
+    ask: sh(str('rm -r ' dir '/animations ' dir '/assets/hero.png ' dir '/assets/*.json ' dir '/.aseprite-import.yaml'))
+    r =: commands(o dir [{'cmd' 'aseprite-import' 'file' 'aseprite/hero.json'}])
+    ask: same('a missing sheet' r.0.error NO-SHEET)
+    made =: ask(file-exists?(str(dir '/animations')))
+    ask: same('no clips written' made false)
+    =>: dir

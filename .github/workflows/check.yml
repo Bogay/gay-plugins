@@ -1,0 +1,26 @@
+name: Check
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Libraries the engine needs without a screen
+        run: sudo apt-get update -q && sudo apt-get install -yq mesa-vulkan-drivers libasound2t64 libudev1
+      - name: The newest release of the engine, and its editor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/gay"
+          tag=$(gh release view --repo Bogay/ysengine --json tagName --jq .tagName)
+          gh release download "$tag" --repo Bogay/ysengine --pattern 'gay-engine-*-linux-x86_64.tar.gz' --output - |
+            tar xz -C "$RUNNER_TEMP/gay" --strip-components 1
+          git clone -q --depth 1 --branch "$tag" https://github.com/Bogay/ysengine "$RUNNER_TEMP/engine"
+      - run: ./check.sh "$RUNNER_TEMP/engine" "$RUNNER_TEMP/gay/gay"
